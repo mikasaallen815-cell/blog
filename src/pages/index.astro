@@ -5,6 +5,7 @@ import Hero from '@/components/Hero.astro';
 import NoteCard from '@/components/NoteCard.astro';
 import ProjectCard from '@/components/ProjectCard.astro';
 import { PROJECTS } from '@/data/projects';
+import { withBase } from '@/utils/url';
 
 // 首页：Hero 个人简介 + 最新 2 篇学习笔记 + 2 个占位项目展示
 const allPosts = await getCollection('blog', ({ data }) => !data.draft);
@@ -33,7 +34,7 @@ const latestPosts = allPosts
       </div>
 
       <a
-        href="/blog"
+        href={withBase('/blog')}
         class="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
       >
         <span>查看全部</span>

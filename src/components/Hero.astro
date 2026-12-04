@@ -1,5 +1,6 @@
 ---
 import { SITE_CONFIG } from '@/data/site';
+import { withBase } from '@/utils/url';
 
 // 首页 Hero 个人简介区组件：展示头像占位、昵称、简短定位、技术栈标签与社交入口
 ---
@@ -20,7 +21,7 @@ import { SITE_CONFIG } from '@/data/site';
         style="background: linear-gradient(135deg, rgba(129, 140, 248, 0.5), rgba(167, 139, 250, 0.35));"
       >
         <img
-          src={SITE_CONFIG.avatarPath}
+          src={withBase(SITE_CONFIG.avatarPath)}
           alt={`${SITE_CONFIG.nickname} 的头像`}
           width="96"
           height="96"
@@ -60,7 +61,7 @@ import { SITE_CONFIG } from '@/data/site';
       <!-- 行动按钮与 GitHub / 邮箱图标占位 -->
       <div class="mt-6 flex flex-wrap items-center gap-3">
         <a
-          href="/blog"
+          href={withBase('/blog')}
           class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium text-white shadow-sm transition-opacity hover:opacity-90"
           style="background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));"
         >
@@ -81,7 +82,7 @@ import { SITE_CONFIG } from '@/data/site';
         </a>
 
         <a
-          href="/#projects"
+          href={withBase('/#projects')}
           class="inline-flex items-center gap-2 rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-4 py-2 text-sm font-medium text-(--text-primary) transition-colors hover:border-(--border-accent) hover:bg-(--bg-surface-hover)"
         >
           <span>查看项目</span>

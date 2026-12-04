@@ -1,14 +1,15 @@
 ---
 import { SITE_CONFIG } from '@/data/site';
+import { stripBase, withBase } from '@/utils/url';
 import ThemeToggle from './ThemeToggle.astro';
 
 // 顶部固定悬浮毛玻璃导航栏组件，支持桌面端导航与移动端折叠菜单
-const currentPath = Astro.url.pathname;
+const currentPath = stripBase(Astro.url.pathname);
 
 const isActive = (href: string): boolean => {
   if (href === '/') return currentPath === '/';
   if (href.startsWith('/#')) return false;
-  return currentPath.startsWith(href);
+  return currentPath === href || currentPath.startsWith(`${href}/`);
 };
 ---
 
@@ -19,7 +20,7 @@ const isActive = (href: string): boolean => {
   >
     <!-- 左侧终端风个人标识 -->
     <a
-      href="/"
+      href={withBase('/')}
       class="group inline-flex items-center gap-1.5 font-mono text-sm font-semibold tracking-tight text-(--text-primary) transition-colors hover:text-(--accent-primary)"
     >
       <span class="text-(--accent-primary)" aria-hidden="true">&gt;_</span>
@@ -35,7 +36,7 @@ const isActive = (href: string): boolean => {
       {
         SITE_CONFIG.navItems.map((item) => (
           <a
-            href={item.href}
+            href={withBase(item.href)}
             aria-current={isActive(item.href) ? 'page' : undefined}
             class:list={[
               'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150',
@@ -105,7 +106,7 @@ const isActive = (href: string): boolean => {
     {
       SITE_CONFIG.navItems.map((item) => (
         <a
-          href={item.href}
+          href={withBase(item.href)}
           data-mobile-nav-link
           aria-current={isActive(item.href) ? 'page' : undefined}
           class:list={[

@@ -2,8 +2,10 @@
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
-// Astro 站点核心配置
+// Astro 站点核心配置（适配 GitHub Pages 子路径部署：https://mikasaallen815-cell.github.io/blog）
 export default defineConfig({
+  site: 'https://mikasaallen815-cell.github.io',
+  base: '/blog',
   vite: {
     // 使用 Tailwind CSS v4 官方 Vite 插件
     plugins: [tailwindcss()],

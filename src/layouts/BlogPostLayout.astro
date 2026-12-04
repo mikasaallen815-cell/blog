@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { SITE_CONFIG } from '@/data/site';
+import { withBase } from '@/utils/url';
 
 // Markdown 学习笔记详情页布局（简洁 MVP：含元信息、Prose 排版、代码块一键复制）
 interface Props {
@@ -22,7 +23,7 @@ const formattedUpdatedDate = updatedDate ? updatedDate.toISOString().slice(0, 10
     <!-- 顶部返回链接 -->
     <div class="mb-6">
       <a
-        href="/blog"
+        href={withBase('/blog')}
         class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
       >
         <span aria-hidden="true">&lt;-</span>
@@ -51,7 +52,7 @@ const formattedUpdatedDate = updatedDate ? updatedDate.toISOString().slice(0, 10
           <div class="mt-5 flex flex-wrap gap-2">
             {tags.map((tag) => (
               <a
-                href={`/blog?tag=${encodeURIComponent(tag)}`}
+                href={withBase(`/blog?tag=${encodeURIComponent(tag)}`)}
                 class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)"
               >
                 #{tag}
@@ -70,7 +71,7 @@ const formattedUpdatedDate = updatedDate ? updatedDate.toISOString().slice(0, 10
     <!-- 底部导航 -->
     <div class="mt-12 flex items-center justify-between border-t border-(--border-subtle) pt-6">
       <a
-        href="/blog"
+        href={withBase('/blog')}
         class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
       >
         <span aria-hidden="true">&lt;-</span>

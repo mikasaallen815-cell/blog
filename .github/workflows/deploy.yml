@@ -1,0 +1,39 @@
+name: Deploy to GitHub Pages
+
+on:
+  # 推送到 main 分支时自动触发构建与部署
+  push:
+    branches: [main]
+  # 允许在 GitHub Actions 页面手动触发部署
+  workflow_dispatch:
+
+# 允许工作流读取仓库内容并部署 GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 同一时间仅保留最新的 Pages 部署任务
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository using git
+        uses: actions/checkout@v7
+      - name: Install, build, and upload your site
+        uses: withastro/action@v6
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
