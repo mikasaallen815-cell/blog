@@ -1,0 +1,88 @@
+---
+// 深色 / 浅色模式一键切换按钮组件（默认深色模式，状态持久化至 localStorage）
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label="切换浅色/深色模式"
+  aria-pressed="true"
+  title="切换浅色/深色模式"
+  class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"
+>
+  <!-- 深色模式下显示太阳图标，点击切换为浅色 -->
+  <svg
+    data-icon-sun
+    class="hidden h-4 w-4"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2" />
+    <path d="M12 20v2" />
+    <path d="m4.93 4.93 1.41 1.41" />
+    <path d="m17.66 17.66 1.41 1.41" />
+    <path d="M2 12h2" />
+    <path d="M20 12h2" />
+    <path d="m6.34 17.66-1.41 1.41" />
+    <path d="m19.07 4.93-1.41 1.41" />
+  </svg>
+
+  <!-- 浅色模式下显示月亮图标，点击切换为深色 -->
+  <svg
+    data-icon-moon
+    class="h-4 w-4"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+  </svg>
+</button>
+
+<script is:inline>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script>

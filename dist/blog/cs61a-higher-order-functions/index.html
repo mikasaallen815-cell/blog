@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="梳理 CS 61A 前半程最核心的两个心智模型：环境帧（Environment Diagram）如何解释闭包，以及如何拆解树形递归问题。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>CS 61A 复盘：高阶函数、闭包与树形递归思维 | Mikasa</title><!-- 在首帧渲染前同步确定深/浅色主题（默认深色），杜绝刷新闪烁 --><script>
+      (function () {
+        let theme = 'dark';
+        try {
+          const saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved;
+          }
+        } catch {
+          theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.CHY50sRJ.css"></head><body class="relative flex min-h-dvh flex-col"><!-- 柔和的紫蓝微渐变氛围光晕背景（仅作空间层次点缀，不响应交互） --><div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden"><div class="absolute -top-36 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-indigo) 0%, transparent 70%);"></div><div class="absolute top-1/3 -right-28 h-[24rem] w-[28rem] rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-violet) 0%, transparent 70%);"></div></div><header class="sticky top-3 z-50 mx-auto w-full max-w-4xl px-4 sm:top-4 sm:px-6"><nav aria-label="主导航" class="glass-panel flex items-center justify-between rounded-2xl px-4 py-2.5 shadow-lg shadow-black/5 dark:shadow-black/30"><!-- 左侧终端风个人标识 --><a href="/" class="group inline-flex items-center gap-1.5 font-mono text-sm font-semibold tracking-tight text-(--text-primary) transition-colors hover:text-(--accent-primary)"><span class="text-(--accent-primary)" aria-hidden="true">&gt;_</span><span>~/Mikasa</span><span class="inline-block h-3.5 w-1.5 rounded-xs bg-(--accent-primary)/80 opacity-75 transition-opacity group-hover:opacity-100" aria-hidden="true"></span></a><!-- 桌面端导航链接与主题切换 --><div class="hidden items-center gap-1.5 md:flex"><a href="/" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" aria-current="page" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a><div class="ml-1.5 border-l border-(--border-subtle) pl-2.5"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script></div></div><!-- 移动端操作区：主题切换 + 折叠菜单按钮 --><div class="flex items-center gap-2 md:hidden"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script><button type="button" id="mobile-menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu-panel" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary)"><svg id="menu-icon-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="7" y2="7"></line><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="17" y2="17"></line></svg><svg id="menu-icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></nav><!-- 移动端展开抽屉面板 --><div id="mobile-menu-panel" class="glass-panel mt-2 hidden flex-col gap-1 rounded-2xl p-2 shadow-xl shadow-black/15 md:hidden"><a href="/" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" data-mobile-nav-link aria-current="page" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a></div></header><script>
+  // 移动端导航菜单开关控制
+  (function initMobileMenu() {
+    const btn = document.getElementById('mobile-menu-btn');
+    const panel = document.getElementById('mobile-menu-panel');
+    const iconOpen = document.getElementById('menu-icon-open');
+    const iconClose = document.getElementById('menu-icon-close');
+    if (!btn || !panel || !iconOpen || !iconClose) return;
+
+    const setOpen = (open) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      panel.classList.toggle('hidden', !open);
+      panel.classList.toggle('flex', open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+    };
+
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    });
+
+    panel.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  })();
+</script><main class="mx-auto w-full max-w-4xl flex-1 px-4 pt-8 pb-6 sm:px-6 sm:pt-12"><article class="mx-auto max-w-3xl"><!-- 顶部返回链接 --><div class="mb-6"><a href="/blog" class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span aria-hidden="true">&lt;-</span><span>返回全部笔记</span></a></div><!-- 文章标题与元信息毛玻璃头卡 --><header class="glass-panel rounded-3xl p-6 sm:p-8"><div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-(--text-secondary)"><time datetime="2026-11-28T00:00:00.000Z">发布于 2026-11-28</time><span>约 4 分钟阅读</span></div><h1 class="mt-3 text-2xl font-bold leading-snug tracking-tight text-(--text-primary) sm:text-3xl">CS 61A 复盘：高阶函数、闭包与树形递归思维</h1><p class="mt-3 text-sm leading-relaxed text-(--text-secondary) sm:text-base">梳理 CS 61A 前半程最核心的两个心智模型：环境帧（Environment Diagram）如何解释闭包，以及如何拆解树形递归问题。</p><div class="mt-5 flex flex-wrap gap-2"><a href="/blog?tag=CS61A" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#CS61A</a><a href="/blog?tag=Python" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#Python</a><a href="/blog?tag=%E5%87%BD%E6%95%B0%E5%BC%8F%E7%BC%96%E7%A8%8B" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#函数式编程</a></div></header><!-- Markdown 正文渲染区 --><div id="markdown-article-body" class="prose prose-geek dark:prose-invert mt-8 max-w-none"><p>刚接触 <strong>CS 61A</strong> 时，最容易让人卡壳的往往不是 Python 语法本身，而是<strong>函数作为一等公民</strong>之后带来的作用域与求值模型变化。这篇复盘记录两个高频核心概念。</p>
+<h2 id="1-高阶函数与环境帧模型">1. 高阶函数与环境帧模型</h2>
+<p>当一个函数可以作为参数传入、或者作为返回值返回时，理解 <strong>Environment Frame（环境帧）</strong> 比死记语法更重要：</p>
+<ul>
+<li>每次<strong>调用</strong>函数都会创建一个新的局部帧（Local Frame），其 <code>parent</code> 指向该函数<strong>定义时</strong>所在的帧，而不是调用时所在的帧（词法作用域）。</li>
+<li>这也是**闭包（Closure）**能够记住外层变量的本质原因。</li>
+</ul>
+<p>下面是一个经典的高阶函数工厂示例：</p>
+<pre class="astro-code astro-code-themes github-light tokyo-night" style="--shiki-light:#24292e;--shiki-dark:#a9b1d6;--shiki-light-bg:#fff;--shiki-dark-bg:#1a1b26; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#7DCFFF">from</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> typing </span><span style="--shiki-light:#D73A49;--shiki-dark:#7DCFFF">import</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> Callable</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">def</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7"> make_adder</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#E0AF68">base</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF"> -&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> Callable</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">[</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7">int</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">],</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">]:</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">    """返回一个记住 base 状态的新函数。"""</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    def</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7"> adder</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#E0AF68">delta</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF"> -&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">:</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        return</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> base </span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">+</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> delta</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    return</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> adder</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6">add_ten </span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">=</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7"> make_adder</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64">10</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7">print</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7">add_ten</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64">5</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">))</span><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">   # 输出: 15</span></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7">print</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7">add_ten</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64">23</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">))</span><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">  # 输出: 33</span></span></code></pre>
+<blockquote>
+<p>关键结论：<code>make_adder(10)</code> 返回后，它的局部帧并不会立刻消失，因为返回的 <code>adder</code> 函数的父指针依然引用着它。</p>
+</blockquote>
+<h2 id="2-树形递归的愿望清单拆解法">2. 树形递归的「愿望清单」拆解法</h2>
+<p>遇到<strong>换零钱（Count Partitions）<strong>或</strong>阶梯走法</strong>这类问题时，不要试图在脑海里手动展开整棵递归树，而是坚持两点：</p>
+<ol>
+<li><strong>明确 Base Case</strong>：最小边界条件何时返回 <code>1</code> 或 <code>0</code>？</li>
+<li><strong>相信递归假设</strong>：把原问题拆成「选当前元素」与「不选当前元素」两个更小的子问题。</li>
+</ol>
+<pre class="astro-code astro-code-themes github-light tokyo-night" style="--shiki-light:#24292e;--shiki-dark:#a9b1d6;--shiki-light-bg:#fff;--shiki-dark-bg:#1a1b26; overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#7DCFFF">from</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> functools </span><span style="--shiki-light:#D73A49;--shiki-dark:#7DCFFF">import</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> lru_cache</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#89DDFF">@</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7">lru_cache</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#E36209;--shiki-dark:#E0AF68">maxsize</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">=</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64">None</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">def</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7"> count_partitions</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#E0AF68">n</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#24292E;--shiki-dark:#E0AF68"> m</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF"> -&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7"> int</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">:</span></span>
+<span class="line"><span style="--shiki-light:#032F62;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">    """使用最大不超过 m 的正整数划分 n 的方案数。"""</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        return</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 1</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    if</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> n </span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">&lt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> or</span><span style="--shiki-light:#24292E;--shiki-dark:#A9B1D6"> m </span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">==</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">:</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        return</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">    # 至少使用一次 m + 完全不使用 m</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    return</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7"> count_partitions</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">n </span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">-</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5"> m</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5"> m</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> +</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7"> count_partitions</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">n</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5"> m </span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">-</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#005CC5;--shiki-dark:#0DB9D7">print</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#7AA2F7">count_partitions</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64">6</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 4</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">))</span><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">  # 输出: 9</span></span></code></pre>
+<h2 id="3-递归与记忆化对比">3. 递归与记忆化对比</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: left">维度</th>
+<th style="text-align: left">朴素树形递归</th>
+<th style="text-align: left">记忆化搜索 (<code>lru_cache</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left">思维难度</td>
+<td style="text-align: left">极低，贴合数学递推定义</td>
+<td style="text-align: left">几乎一致，仅需补充缓存装饰器</td>
+</tr>
+<tr>
+<td style="text-align: left">时间复杂度</td>
+<td style="text-align: left">常呈指数级 <code>O(2^n)</code></td>
+<td style="text-align: left">降为状态总数级别 <code>O(n × m)</code></td>
+</tr>
+<tr>
+<td style="text-align: left">适用场景</td>
+<td style="text-align: left">小规模状态与清晰结构验证</td>
+<td style="text-align: left">存在大量重叠子问题的 DP 前置题</td>
+</tr>
+</tbody>
+</table>
+<h2 id="小结">小结</h2>
+<p>写递归前先用一句话写清楚函数的<strong>契约（Spec）</strong>——输入什么、保证返回什么，再去写转移分支，调试效率会提高非常多。</p>
+</div><!-- 底部导航 --><div class="mt-12 flex items-center justify-between border-t border-(--border-subtle) pt-6"><a href="/blog" class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span aria-hidden="true">&lt;-</span><span>浏览更多笔记</span></a><a href="#" class="font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)">回到顶部 ↑</a></div></article><script>
+    (function enhanceCodeBlocks() {
+      const container = document.getElementById('markdown-article-body');
+      if (!container) return;
+
+      const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        // 非 HTTPS 或受限环境下的降级复制方案
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      };
+
+      const blocks = container.querySelectorAll('pre.astro-code');
+      blocks.forEach((pre) => {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) {
+          return;
+        }
+
+        const lang = pre.getAttribute('data-language') || 'text';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-block-lang';
+        langLabel.textContent = lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.setAttribute('aria-label', '复制代码');
+        copyBtn.textContent = '复制代码';
+
+        let timer = null;
+        copyBtn.addEventListener('click', async () => {
+          const codeEl = pre.querySelector('code');
+          const rawCode = codeEl ? codeEl.innerText : pre.innerText;
+          try {
+            await copyText(rawCode);
+            copyBtn.dataset.copied = 'true';
+            copyBtn.textContent = '已复制 ✓';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              delete copyBtn.dataset.copied;
+              copyBtn.textContent = '复制代码';
+            }, 2000);
+          } catch {
+            copyBtn.textContent = '复制失败';
+          }
+        });
+
+        header.appendChild(langLabel);
+        header.appendChild(copyBtn);
+
+        if (pre.parentNode) {
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(header);
+          wrapper.appendChild(pre);
+        }
+      });
+    })();
+  </script></main><footer class="mt-16 border-t border-(--border-subtle) py-8"><div class="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 px-4 text-sm text-(--text-secondary) sm:flex-row sm:px-6"><p class="text-center sm:text-left">© 2026 Mikasa · Built with <span class="font-mono text-(--text-primary)">Astro</span> &amp; <span class="font-mono text-(--text-primary)">Tailwind CSS</span></p><div class="flex items-center gap-4"><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="GitHub 主页"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg><span class="font-mono text-xs">GitHub</span></a><a href="mailto:hello@example.com" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="发送邮件"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span class="font-mono text-xs">Email</span></a></div></div></footer></body></html>

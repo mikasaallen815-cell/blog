@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Hero from '@/components/Hero.astro';
+import NoteCard from '@/components/NoteCard.astro';
+import ProjectCard from '@/components/ProjectCard.astro';
+import { PROJECTS } from '@/data/projects';
+
+// 首页：Hero 个人简介 + 最新 2 篇学习笔记 + 2 个占位项目展示
+const allPosts = await getCollection('blog', ({ data }) => !data.draft);
+const latestPosts = allPosts
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
+  .slice(0, 2);
+---
+
+<BaseLayout>
+  <!-- 1. Hero 个人简介区 -->
+  <Hero />
+
+  <!-- 2. 最新学习笔记列表（展示最新 2 篇） -->
+  <section aria-labelledby="latest-notes-heading" class="mt-14 sm:mt-16">
+    <div class="mb-6 flex items-end justify-between gap-4">
+      <div>
+        <p class="font-mono text-xs tracking-wider text-(--accent-primary) uppercase">
+          Notes &amp; Reflections
+        </p>
+        <h2
+          id="latest-notes-heading"
+          class="mt-1 text-xl font-bold tracking-tight text-(--text-primary) sm:text-2xl"
+        >
+          最新学习笔记
+        </h2>
+      </div>
+
+      <a
+        href="/blog"
+        class="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
+      >
+        <span>查看全部</span>
+        <span aria-hidden="true">-&gt;</span>
+      </a>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      {latestPosts.map((post) => <NoteCard post={post} />)}
+    </div>
+  </section>
+
+  <!-- 3. 项目展示区 -->
+  <section id="projects" aria-labelledby="projects-heading" class="mt-14 scroll-mt-24 sm:mt-16">
+    <div class="mb-6">
+      <p class="font-mono text-xs tracking-wider text-(--accent-secondary) uppercase">
+        Featured Projects
+      </p>
+      <h2
+        id="projects-heading"
+        class="mt-1 text-xl font-bold tracking-tight text-(--text-primary) sm:text-2xl"
+      >
+        项目与练习
+      </h2>
+    </div>
+
+    <div class="grid gap-5 sm:grid-cols-2">
+      {PROJECTS.map((project) => <ProjectCard project={project} />)}
+    </div>
+  </section>
+</BaseLayout>

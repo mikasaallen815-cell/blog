@@ -1,0 +1,179 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="CS 61A、C++、LeetCode 与工程实践 Markdown 学习笔记归档。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>学习笔记 | Mikasa</title><!-- 在首帧渲染前同步确定深/浅色主题（默认深色），杜绝刷新闪烁 --><script>
+      (function () {
+        let theme = 'dark';
+        try {
+          const saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved;
+          }
+        } catch {
+          theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.CHY50sRJ.css"></head><body class="relative flex min-h-dvh flex-col"><!-- 柔和的紫蓝微渐变氛围光晕背景（仅作空间层次点缀，不响应交互） --><div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden"><div class="absolute -top-36 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-indigo) 0%, transparent 70%);"></div><div class="absolute top-1/3 -right-28 h-[24rem] w-[28rem] rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-violet) 0%, transparent 70%);"></div></div><header class="sticky top-3 z-50 mx-auto w-full max-w-4xl px-4 sm:top-4 sm:px-6"><nav aria-label="主导航" class="glass-panel flex items-center justify-between rounded-2xl px-4 py-2.5 shadow-lg shadow-black/5 dark:shadow-black/30"><!-- 左侧终端风个人标识 --><a href="/" class="group inline-flex items-center gap-1.5 font-mono text-sm font-semibold tracking-tight text-(--text-primary) transition-colors hover:text-(--accent-primary)"><span class="text-(--accent-primary)" aria-hidden="true">&gt;_</span><span>~/Mikasa</span><span class="inline-block h-3.5 w-1.5 rounded-xs bg-(--accent-primary)/80 opacity-75 transition-opacity group-hover:opacity-100" aria-hidden="true"></span></a><!-- 桌面端导航链接与主题切换 --><div class="hidden items-center gap-1.5 md:flex"><a href="/" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" aria-current="page" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a><div class="ml-1.5 border-l border-(--border-subtle) pl-2.5"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script></div></div><!-- 移动端操作区：主题切换 + 折叠菜单按钮 --><div class="flex items-center gap-2 md:hidden"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script><button type="button" id="mobile-menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu-panel" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary)"><svg id="menu-icon-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="7" y2="7"></line><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="17" y2="17"></line></svg><svg id="menu-icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></nav><!-- 移动端展开抽屉面板 --><div id="mobile-menu-panel" class="glass-panel mt-2 hidden flex-col gap-1 rounded-2xl p-2 shadow-xl shadow-black/15 md:hidden"><a href="/" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" data-mobile-nav-link aria-current="page" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a></div></header><script>
+  // 移动端导航菜单开关控制
+  (function initMobileMenu() {
+    const btn = document.getElementById('mobile-menu-btn');
+    const panel = document.getElementById('mobile-menu-panel');
+    const iconOpen = document.getElementById('menu-icon-open');
+    const iconClose = document.getElementById('menu-icon-close');
+    if (!btn || !panel || !iconOpen || !iconClose) return;
+
+    const setOpen = (open) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      panel.classList.toggle('hidden', !open);
+      panel.classList.toggle('flex', open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+    };
+
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    });
+
+    panel.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  })();
+</script><main class="mx-auto w-full max-w-4xl flex-1 px-4 pt-8 pb-6 sm:px-6 sm:pt-12"><section class="glass-panel rounded-3xl p-6 sm:p-8"><p class="font-mono text-xs tracking-wider text-(--accent-primary) uppercase">Knowledge Base</p><h1 class="mt-1.5 text-2xl font-bold tracking-tight text-(--text-primary) sm:text-3xl">学习笔记与复盘</h1><p class="mt-2 max-w-2xl text-sm leading-relaxed text-(--text-secondary)">记录课程实验、算法题解与基础概念沉淀。点击下方标签可快速筛选对应主题的文章。</p><div class="mt-6"><div class="flex flex-wrap items-center gap-2" role="group" aria-label="按标签筛选笔记"><button type="button" data-tag-btn="all" data-active="true" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">全部 (2)</button><button type="button" data-tag-btn="函数式编程" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#函数式编程 (1)</button><button type="button" data-tag-btn="算法" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#算法 (1)</button><button type="button" data-tag-btn="C++" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#C++ (1)</button><button type="button" data-tag-btn="CS61A" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#CS61A (1)</button><button type="button" data-tag-btn="LeetCode" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#LeetCode (1)</button><button type="button" data-tag-btn="Python" data-active="false" class="tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)">#Python (1)</button></div></div><p id="filter-status" class="mt-4 font-mono text-xs text-(--text-muted)">当前显示全部 2 篇笔记</p></section><section aria-label="笔记列表" class="mt-8"><div id="notes-grid" class="grid gap-5 sm:grid-cols-2"><div data-note-item data-tags="[&quot;C++&quot;,&quot;LeetCode&quot;,&quot;算法&quot;]" class="h-full"><article class="glass-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6"><div><div class="flex items-center justify-between gap-3"><time datetime="2026-12-02T00:00:00.000Z" class="font-mono text-xs text-(--text-muted)">2026-12-02</time><span class="font-mono text-xs text-(--accent-primary)/80">Markdown</span></div><h3 class="mt-2.5 text-lg font-semibold leading-snug text-(--text-primary)"><a href="/blog/cpp-leetcode-sliding-window" class="block transition-colors hover:text-(--accent-primary)">C++ LeetCode 复盘：滑动窗口通用模板与边界梳理</a></h3><p class="mt-2 line-clamp-2 text-sm leading-relaxed text-(--text-secondary)">总结不定长滑动窗口在 C++ 刷题中的核心不变量、窗口收缩时机，以及字符计数场景的标准模板。</p></div><div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) pt-4"><!-- 独立标签链接，点击直达对应标签筛选结果 --><div class="flex flex-wrap gap-1.5"><a href="/blog?tag=C%2B%2B" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#C++</a><a href="/blog?tag=LeetCode" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#LeetCode</a><a href="/blog?tag=%E7%AE%97%E6%B3%95" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#算法</a></div><a href="/blog/cpp-leetcode-sliding-window" class="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span>阅读</span><span aria-hidden="true">-&gt;</span></a></div></article></div><div data-note-item data-tags="[&quot;CS61A&quot;,&quot;Python&quot;,&quot;函数式编程&quot;]" class="h-full"><article class="glass-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6"><div><div class="flex items-center justify-between gap-3"><time datetime="2026-11-28T00:00:00.000Z" class="font-mono text-xs text-(--text-muted)">2026-11-28</time><span class="font-mono text-xs text-(--accent-primary)/80">Markdown</span></div><h3 class="mt-2.5 text-lg font-semibold leading-snug text-(--text-primary)"><a href="/blog/cs61a-higher-order-functions" class="block transition-colors hover:text-(--accent-primary)">CS 61A 复盘：高阶函数、闭包与树形递归思维</a></h3><p class="mt-2 line-clamp-2 text-sm leading-relaxed text-(--text-secondary)">梳理 CS 61A 前半程最核心的两个心智模型：环境帧（Environment Diagram）如何解释闭包，以及如何拆解树形递归问题。</p></div><div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) pt-4"><!-- 独立标签链接，点击直达对应标签筛选结果 --><div class="flex flex-wrap gap-1.5"><a href="/blog?tag=CS61A" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#CS61A</a><a href="/blog?tag=Python" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#Python</a><a href="/blog?tag=%E5%87%BD%E6%95%B0%E5%BC%8F%E7%BC%96%E7%A8%8B" class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#函数式编程</a></div><a href="/blog/cs61a-higher-order-functions" class="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span>阅读</span><span aria-hidden="true">-&gt;</span></a></div></article></div></div><div id="empty-filter-state" class="glass-panel mt-6 hidden rounded-2xl p-8 text-center text-sm text-(--text-secondary)">暂无匹配该标签的学习笔记，点击「全部」查看所有文章。</div></section><script>
+    (function initTagFiltering() {
+      const buttons = Array.from(document.querySelectorAll('[data-tag-btn]'));
+      const items = Array.from(document.querySelectorAll('[data-note-item]'));
+      const statusEl = document.getElementById('filter-status');
+      const emptyEl = document.getElementById('empty-filter-state');
+
+      if (!buttons.length) return;
+
+      const knownTags = new Set(buttons.map((b) => b.getAttribute('data-tag-btn')));
+
+      const applyFilter = (selectedTag, updateUrl) => {
+        const target = selectedTag && knownTags.has(selectedTag) ? selectedTag : 'all';
+        let visibleCount = 0;
+
+        buttons.forEach((btn) => {
+          const isMatch = btn.getAttribute('data-tag-btn') === target;
+          btn.dataset.active = isMatch ? 'true' : 'false';
+        });
+
+        items.forEach((item) => {
+          let tags = [];
+          try {
+            tags = JSON.parse(item.getAttribute('data-tags') || '[]');
+          } catch {
+            tags = [];
+          }
+          const matched = target === 'all' || tags.includes(target);
+          item.classList.toggle('hidden', !matched);
+          if (matched) visibleCount += 1;
+        });
+
+        if (statusEl) {
+          statusEl.textContent =
+            target === 'all'
+              ? `当前显示全部 ${visibleCount} 篇笔记`
+              : `标签 #${target} 下共有 ${visibleCount} 篇笔记`;
+        }
+
+        if (emptyEl) {
+          emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          if (target === 'all') {
+            url.searchParams.delete('tag');
+          } else {
+            url.searchParams.set('tag', target);
+          }
+          window.history.replaceState({}, '', url.toString());
+        }
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag-btn') || 'all';
+          applyFilter(tag, true);
+        });
+      });
+
+      // 初始化时读取 ?tag= 参数自动过滤
+      const initialTag = new URLSearchParams(window.location.search).get('tag');
+      applyFilter(initialTag || 'all', false);
+    })();
+  </script></main><footer class="mt-16 border-t border-(--border-subtle) py-8"><div class="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 px-4 text-sm text-(--text-secondary) sm:flex-row sm:px-6"><p class="text-center sm:text-left">© 2026 Mikasa · Built with <span class="font-mono text-(--text-primary)">Astro</span> &amp; <span class="font-mono text-(--text-primary)">Tailwind CSS</span></p><div class="flex items-center gap-4"><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="GitHub 主页"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg><span class="font-mono text-xs">GitHub</span></a><a href="mailto:hello@example.com" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="发送邮件"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span class="font-mono text-xs">Email</span></a></div></div></footer></body></html>

@@ -1,0 +1,65 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+// 学习笔记卡片组件：展示日期、标题、摘要与可独立点击的标签徽章
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, tags } = post.data;
+
+// 统一格式化日期为 YYYY-MM-DD
+const formattedDate = pubDate.toISOString().slice(0, 10);
+---
+
+<article class="glass-card flex h-full flex-col justify-between rounded-2xl p-5 sm:p-6">
+  <div>
+    <div class="flex items-center justify-between gap-3">
+      <time
+        datetime={pubDate.toISOString()}
+        class="font-mono text-xs text-(--text-muted)"
+      >
+        {formattedDate}
+      </time>
+      <span class="font-mono text-xs text-(--accent-primary)/80">Markdown</span>
+    </div>
+
+    <h3 class="mt-2.5 text-lg font-semibold leading-snug text-(--text-primary)">
+      <a
+        href={`/blog/${post.id}`}
+        class="block transition-colors hover:text-(--accent-primary)"
+      >
+        {title}
+      </a>
+    </h3>
+
+    <p class="mt-2 line-clamp-2 text-sm leading-relaxed text-(--text-secondary)">
+      {description}
+    </p>
+  </div>
+
+  <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) pt-4">
+    <!-- 独立标签链接，点击直达对应标签筛选结果 -->
+    <div class="flex flex-wrap gap-1.5">
+      {
+        tags.map((tag) => (
+          <a
+            href={`/blog?tag=${encodeURIComponent(tag)}`}
+            class="rounded-md border border-(--border-subtle) bg-(--accent-soft) px-2 py-0.5 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)"
+          >
+            #{tag}
+          </a>
+        ))
+      }
+    </div>
+
+    <a
+      href={`/blog/${post.id}`}
+      class="inline-flex shrink-0 items-center gap-1 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
+    >
+      <span>阅读</span>
+      <span aria-hidden="true">-&gt;</span>
+    </a>
+  </div>
+</article>

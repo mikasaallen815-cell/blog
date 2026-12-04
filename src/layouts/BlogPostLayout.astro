@@ -1,0 +1,163 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { SITE_CONFIG } from '@/data/site';
+
+// Markdown 学习笔记详情页布局（简洁 MVP：含元信息、Prose 排版、代码块一键复制）
+interface Props {
+  title: string;
+  description: string;
+  pubDate: Date;
+  updatedDate?: Date;
+  tags: string[];
+  readingMinutes: number;
+}
+
+const { title, description, pubDate, updatedDate, tags, readingMinutes } = Astro.props;
+const formattedPubDate = pubDate.toISOString().slice(0, 10);
+const formattedUpdatedDate = updatedDate ? updatedDate.toISOString().slice(0, 10) : null;
+---
+
+<BaseLayout title={`${title} | ${SITE_CONFIG.nickname}`} description={description}>
+  <article class="mx-auto max-w-3xl">
+    <!-- 顶部返回链接 -->
+    <div class="mb-6">
+      <a
+        href="/blog"
+        class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
+      >
+        <span aria-hidden="true">&lt;-</span>
+        <span>返回全部笔记</span>
+      </a>
+    </div>
+
+    <!-- 文章标题与元信息毛玻璃头卡 -->
+    <header class="glass-panel rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-(--text-secondary)">
+        <time datetime={pubDate.toISOString()}>发布于 {formattedPubDate}</time>
+        {formattedUpdatedDate && <span>更新于 {formattedUpdatedDate}</span>}
+        <span>约 {readingMinutes} 分钟阅读</span>
+      </div>
+
+      <h1 class="mt-3 text-2xl font-bold leading-snug tracking-tight text-(--text-primary) sm:text-3xl">
+        {title}
+      </h1>
+
+      <p class="mt-3 text-sm leading-relaxed text-(--text-secondary) sm:text-base">
+        {description}
+      </p>
+
+      {
+        tags.length > 0 && (
+          <div class="mt-5 flex flex-wrap gap-2">
+            {tags.map((tag) => (
+              <a
+                href={`/blog?tag=${encodeURIComponent(tag)}`}
+                class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)"
+              >
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )
+      }
+    </header>
+
+    <!-- Markdown 正文渲染区 -->
+    <div id="markdown-article-body" class="prose prose-geek dark:prose-invert mt-8 max-w-none">
+      <slot />
+    </div>
+
+    <!-- 底部导航 -->
+    <div class="mt-12 flex items-center justify-between border-t border-(--border-subtle) pt-6">
+      <a
+        href="/blog"
+        class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
+      >
+        <span aria-hidden="true">&lt;-</span>
+        <span>浏览更多笔记</span>
+      </a>
+      <a
+        href="#"
+        class="font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"
+      >
+        回到顶部 ↑
+      </a>
+    </div>
+  </article>
+
+  <!-- 自动为 Shiki 渲染的代码块注入语言标签与一键复制按钮 -->
+  <script is:inline>
+    (function enhanceCodeBlocks() {
+      const container = document.getElementById('markdown-article-body');
+      if (!container) return;
+
+      const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        // 非 HTTPS 或受限环境下的降级复制方案
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      };
+
+      const blocks = container.querySelectorAll('pre.astro-code');
+      blocks.forEach((pre) => {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) {
+          return;
+        }
+
+        const lang = pre.getAttribute('data-language') || 'text';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-block-lang';
+        langLabel.textContent = lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.setAttribute('aria-label', '复制代码');
+        copyBtn.textContent = '复制代码';
+
+        let timer = null;
+        copyBtn.addEventListener('click', async () => {
+          const codeEl = pre.querySelector('code');
+          const rawCode = codeEl ? codeEl.innerText : pre.innerText;
+          try {
+            await copyText(rawCode);
+            copyBtn.dataset.copied = 'true';
+            copyBtn.textContent = '已复制 ✓';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              delete copyBtn.dataset.copied;
+              copyBtn.textContent = '复制代码';
+            }, 2000);
+          } catch {
+            copyBtn.textContent = '复制失败';
+          }
+        });
+
+        header.appendChild(langLabel);
+        header.appendChild(copyBtn);
+
+        if (pre.parentNode) {
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(header);
+          wrapper.appendChild(pre);
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

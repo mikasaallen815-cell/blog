@@ -1,0 +1,152 @@
+---
+import { SITE_CONFIG } from '@/data/site';
+import ThemeToggle from './ThemeToggle.astro';
+
+// 顶部固定悬浮毛玻璃导航栏组件，支持桌面端导航与移动端折叠菜单
+const currentPath = Astro.url.pathname;
+
+const isActive = (href: string): boolean => {
+  if (href === '/') return currentPath === '/';
+  if (href.startsWith('/#')) return false;
+  return currentPath.startsWith(href);
+};
+---
+
+<header class="sticky top-3 z-50 mx-auto w-full max-w-4xl px-4 sm:top-4 sm:px-6">
+  <nav
+    aria-label="主导航"
+    class="glass-panel flex items-center justify-between rounded-2xl px-4 py-2.5 shadow-lg shadow-black/5 dark:shadow-black/30"
+  >
+    <!-- 左侧终端风个人标识 -->
+    <a
+      href="/"
+      class="group inline-flex items-center gap-1.5 font-mono text-sm font-semibold tracking-tight text-(--text-primary) transition-colors hover:text-(--accent-primary)"
+    >
+      <span class="text-(--accent-primary)" aria-hidden="true">&gt;_</span>
+      <span>{SITE_CONFIG.terminalBrand}</span>
+      <span
+        class="inline-block h-3.5 w-1.5 rounded-xs bg-(--accent-primary)/80 opacity-75 transition-opacity group-hover:opacity-100"
+        aria-hidden="true"
+      ></span>
+    </a>
+
+    <!-- 桌面端导航链接与主题切换 -->
+    <div class="hidden items-center gap-1.5 md:flex">
+      {
+        SITE_CONFIG.navItems.map((item) => (
+          <a
+            href={item.href}
+            aria-current={isActive(item.href) ? 'page' : undefined}
+            class:list={[
+              'rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150',
+              isActive(item.href)
+                ? 'bg-(--accent-soft) text-(--accent-primary)'
+                : 'text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)',
+            ]}
+          >
+            {item.label}
+          </a>
+        ))
+      }
+      <div class="ml-1.5 border-l border-(--border-subtle) pl-2.5">
+        <ThemeToggle />
+      </div>
+    </div>
+
+    <!-- 移动端操作区：主题切换 + 折叠菜单按钮 -->
+    <div class="flex items-center gap-2 md:hidden">
+      <ThemeToggle />
+      <button
+        type="button"
+        id="mobile-menu-btn"
+        aria-label="打开导航菜单"
+        aria-expanded="false"
+        aria-controls="mobile-menu-panel"
+        class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary)"
+      >
+        <svg
+          id="menu-icon-open"
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="4" x2="20" y1="7" y2="7" />
+          <line x1="4" x2="20" y1="12" y2="12" />
+          <line x1="4" x2="20" y1="17" y2="17" />
+        </svg>
+        <svg
+          id="menu-icon-close"
+          class="hidden h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+  <!-- 移动端展开抽屉面板 -->
+  <div
+    id="mobile-menu-panel"
+    class="glass-panel mt-2 hidden flex-col gap-1 rounded-2xl p-2 shadow-xl shadow-black/15 md:hidden"
+  >
+    {
+      SITE_CONFIG.navItems.map((item) => (
+        <a
+          href={item.href}
+          data-mobile-nav-link
+          aria-current={isActive(item.href) ? 'page' : undefined}
+          class:list={[
+            'rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors',
+            isActive(item.href)
+              ? 'bg-(--accent-soft) text-(--accent-primary)'
+              : 'text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)',
+          ]}
+        >
+          {item.label}
+        </a>
+      ))
+    }
+  </div>
+</header>
+
+<script is:inline>
+  // 移动端导航菜单开关控制
+  (function initMobileMenu() {
+    const btn = document.getElementById('mobile-menu-btn');
+    const panel = document.getElementById('mobile-menu-panel');
+    const iconOpen = document.getElementById('menu-icon-open');
+    const iconClose = document.getElementById('menu-icon-close');
+    if (!btn || !panel || !iconOpen || !iconClose) return;
+
+    const setOpen = (open) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      panel.classList.toggle('hidden', !open);
+      panel.classList.toggle('flex', open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+    };
+
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    });
+
+    panel.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  })();
+</script>

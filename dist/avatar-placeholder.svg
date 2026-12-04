@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+  <defs>
+    <linearGradient id="avatar-bg" x1="0" y1="0" x2="160" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111629" />
+      <stop offset="100%" stop-color="#1C223D" />
+    </linearGradient>
+    <radialGradient id="avatar-glow" cx="50%" cy="35%" r="60%">
+      <stop offset="0%" stop-color="#818CF8" stop-opacity="0.35" />
+      <stop offset="70%" stop-color="#A78BFA" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#090B11" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="code-stroke" x1="36" y1="44" x2="124" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#818CF8" />
+      <stop offset="100%" stop-color="#A78BFA" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="80" fill="url(#avatar-bg)" />
+  <circle cx="80" cy="80" r="78" fill="url(#avatar-glow)" />
+  <circle cx="80" cy="80" r="76" stroke="url(#code-stroke)" stroke-opacity="0.35" stroke-width="2" />
+  <!-- 极客终端风格头像占位图形 -->
+  <path d="M54 64L40 80L54 96" stroke="url(#code-stroke)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M106 64L120 80L106 96" stroke="url(#code-stroke)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M88 54L72 106" stroke="#E6EDF7" stroke-opacity="0.88" stroke-width="6" stroke-linecap="round" />
+</svg>

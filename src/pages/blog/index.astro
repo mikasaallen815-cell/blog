@@ -1,0 +1,137 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import NoteCard from '@/components/NoteCard.astro';
+import TagFilter, { type TagCount } from '@/components/TagFilter.astro';
+import { SITE_CONFIG } from '@/data/site';
+
+// 笔记列表页：展示全部已发布 Markdown 笔记，支持按 Tag 无刷新筛选与 URL 查询参数同步
+const posts = (await getCollection('blog', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+
+// 统计所有标签出现次数
+const tagCountMap = new Map<string, number>();
+for (const post of posts) {
+  for (const tag of post.data.tags) {
+    tagCountMap.set(tag, (tagCountMap.get(tag) ?? 0) + 1);
+  }
+}
+
+const sortedTags: TagCount[] = Array.from(tagCountMap.entries())
+  .map(([name, count]) => ({ name, count }))
+  .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+---
+
+<BaseLayout
+  title={`学习笔记 | ${SITE_CONFIG.nickname}`}
+  description="CS 61A、C++、LeetCode 与工程实践 Markdown 学习笔记归档。"
+>
+  <section class="glass-panel rounded-3xl p-6 sm:p-8">
+    <p class="font-mono text-xs tracking-wider text-(--accent-primary) uppercase">
+      Knowledge Base
+    </p>
+    <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-(--text-primary) sm:text-3xl">
+      学习笔记与复盘
+    </h1>
+    <p class="mt-2 max-w-2xl text-sm leading-relaxed text-(--text-secondary)">
+      记录课程实验、算法题解与基础概念沉淀。点击下方标签可快速筛选对应主题的文章。
+    </p>
+
+    <div class="mt-6">
+      <TagFilter tags={sortedTags} totalCount={posts.length} />
+    </div>
+
+    <p id="filter-status" class="mt-4 font-mono text-xs text-(--text-muted)">
+      当前显示全部 {posts.length} 篇笔记
+    </p>
+  </section>
+
+  <!-- 笔记卡片网格 -->
+  <section aria-label="笔记列表" class="mt-8">
+    <div id="notes-grid" class="grid gap-5 sm:grid-cols-2">
+      {
+        posts.map((post) => (
+          <div data-note-item data-tags={JSON.stringify(post.data.tags)} class="h-full">
+            <NoteCard post={post} />
+          </div>
+        ))
+      }
+    </div>
+
+    <div
+      id="empty-filter-state"
+      class="glass-panel mt-6 hidden rounded-2xl p-8 text-center text-sm text-(--text-secondary)"
+    >
+      暂无匹配该标签的学习笔记，点击「全部」查看所有文章。
+    </div>
+  </section>
+
+  <!-- 按 Tag 筛选交互与 URL 查询参数同步脚本 -->
+  <script is:inline>
+    (function initTagFiltering() {
+      const buttons = Array.from(document.querySelectorAll('[data-tag-btn]'));
+      const items = Array.from(document.querySelectorAll('[data-note-item]'));
+      const statusEl = document.getElementById('filter-status');
+      const emptyEl = document.getElementById('empty-filter-state');
+
+      if (!buttons.length) return;
+
+      const knownTags = new Set(buttons.map((b) => b.getAttribute('data-tag-btn')));
+
+      const applyFilter = (selectedTag, updateUrl) => {
+        const target = selectedTag && knownTags.has(selectedTag) ? selectedTag : 'all';
+        let visibleCount = 0;
+
+        buttons.forEach((btn) => {
+          const isMatch = btn.getAttribute('data-tag-btn') === target;
+          btn.dataset.active = isMatch ? 'true' : 'false';
+        });
+
+        items.forEach((item) => {
+          let tags = [];
+          try {
+            tags = JSON.parse(item.getAttribute('data-tags') || '[]');
+          } catch {
+            tags = [];
+          }
+          const matched = target === 'all' || tags.includes(target);
+          item.classList.toggle('hidden', !matched);
+          if (matched) visibleCount += 1;
+        });
+
+        if (statusEl) {
+          statusEl.textContent =
+            target === 'all'
+              ? `当前显示全部 ${visibleCount} 篇笔记`
+              : `标签 #${target} 下共有 ${visibleCount} 篇笔记`;
+        }
+
+        if (emptyEl) {
+          emptyEl.classList.toggle('hidden', visibleCount > 0);
+        }
+
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          if (target === 'all') {
+            url.searchParams.delete('tag');
+          } else {
+            url.searchParams.set('tag', target);
+          }
+          window.history.replaceState({}, '', url.toString());
+        }
+      };
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-tag-btn') || 'all';
+          applyFilter(tag, true);
+        });
+      });
+
+      // 初始化时读取 ?tag= 参数自动过滤
+      const initialTag = new URLSearchParams(window.location.search).get('tag');
+      applyFilter(initialTag || 'all', false);
+    })();
+  </script>
+</BaseLayout>

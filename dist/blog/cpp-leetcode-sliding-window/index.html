@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="dark"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="description" content="总结不定长滑动窗口在 C++ 刷题中的核心不变量、窗口收缩时机，以及字符计数场景的标准模板。"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><title>C++ LeetCode 复盘：滑动窗口通用模板与边界梳理 | Mikasa</title><!-- 在首帧渲染前同步确定深/浅色主题（默认深色），杜绝刷新闪烁 --><script>
+      (function () {
+        let theme = 'dark';
+        try {
+          const saved = localStorage.getItem('theme');
+          if (saved === 'light' || saved === 'dark') {
+            theme = saved;
+          }
+        } catch {
+          theme = 'dark';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+      })();
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.CHY50sRJ.css"></head><body class="relative flex min-h-dvh flex-col"><!-- 柔和的紫蓝微渐变氛围光晕背景（仅作空间层次点缀，不响应交互） --><div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 overflow-hidden"><div class="absolute -top-36 left-1/2 h-[28rem] w-[48rem] -translate-x-1/2 rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-indigo) 0%, transparent 70%);"></div><div class="absolute top-1/3 -right-28 h-[24rem] w-[28rem] rounded-full blur-3xl" style="background: radial-gradient(circle, var(--glow-violet) 0%, transparent 70%);"></div></div><header class="sticky top-3 z-50 mx-auto w-full max-w-4xl px-4 sm:top-4 sm:px-6"><nav aria-label="主导航" class="glass-panel flex items-center justify-between rounded-2xl px-4 py-2.5 shadow-lg shadow-black/5 dark:shadow-black/30"><!-- 左侧终端风个人标识 --><a href="/" class="group inline-flex items-center gap-1.5 font-mono text-sm font-semibold tracking-tight text-(--text-primary) transition-colors hover:text-(--accent-primary)"><span class="text-(--accent-primary)" aria-hidden="true">&gt;_</span><span>~/Mikasa</span><span class="inline-block h-3.5 w-1.5 rounded-xs bg-(--accent-primary)/80 opacity-75 transition-opacity group-hover:opacity-100" aria-hidden="true"></span></a><!-- 桌面端导航链接与主题切换 --><div class="hidden items-center gap-1.5 md:flex"><a href="/" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" aria-current="page" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" class="rounded-lg px-3 py-1.5 text-sm font-medium transition-colors duration-150 text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a><div class="ml-1.5 border-l border-(--border-subtle) pl-2.5"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script></div></div><!-- 移动端操作区：主题切换 + 折叠菜单按钮 --><div class="flex items-center gap-2 md:hidden"><button type="button" data-theme-toggle aria-label="切换浅色/深色模式" aria-pressed="true" title="切换浅色/深色模式" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors duration-200 hover:border-(--border-accent) hover:text-(--text-primary)"><!-- 深色模式下显示太阳图标，点击切换为浅色 --><svg data-icon-sun class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><!-- 浅色模式下显示月亮图标，点击切换为深色 --><svg data-icon-moon class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg></button><script>
+  // 同步所有主题按钮的图标与无障碍状态
+  (function initThemeToggle() {
+    const syncButtons = (theme) => {
+      const isDark = theme === 'dark';
+      document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(isDark));
+        const sun = btn.querySelector('[data-icon-sun]');
+        const moon = btn.querySelector('[data-icon-moon]');
+        if (sun && moon) {
+          sun.classList.toggle('hidden', !isDark);
+          moon.classList.toggle('hidden', isDark);
+        }
+      });
+    };
+
+    const currentTheme = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    syncButtons(currentTheme);
+
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+      btn.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        document.documentElement.style.colorScheme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // 忽略隐私模式下的存储异常
+        }
+        syncButtons(next);
+      });
+    });
+  })();
+</script><button type="button" id="mobile-menu-btn" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu-panel" class="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg border border-(--border-subtle) bg-(--bg-surface) text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary)"><svg id="menu-icon-open" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" x2="20" y1="7" y2="7"></line><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="17" y2="17"></line></svg><svg id="menu-icon-close" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div></nav><!-- 移动端展开抽屉面板 --><div id="mobile-menu-panel" class="glass-panel mt-2 hidden flex-col gap-1 rounded-2xl p-2 shadow-xl shadow-black/15 md:hidden"><a href="/" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">首页</a><a href="/blog" data-mobile-nav-link aria-current="page" class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors bg-(--accent-soft) text-(--accent-primary)">笔记</a><a href="/#projects" data-mobile-nav-link class="rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors text-(--text-secondary) hover:bg-(--bg-surface-hover) hover:text-(--text-primary)">项目</a></div></header><script>
+  // 移动端导航菜单开关控制
+  (function initMobileMenu() {
+    const btn = document.getElementById('mobile-menu-btn');
+    const panel = document.getElementById('mobile-menu-panel');
+    const iconOpen = document.getElementById('menu-icon-open');
+    const iconClose = document.getElementById('menu-icon-close');
+    if (!btn || !panel || !iconOpen || !iconClose) return;
+
+    const setOpen = (open) => {
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      panel.classList.toggle('hidden', !open);
+      panel.classList.toggle('flex', open);
+      iconOpen.classList.toggle('hidden', open);
+      iconClose.classList.toggle('hidden', !open);
+    };
+
+    btn.addEventListener('click', () => {
+      const isOpen = btn.getAttribute('aria-expanded') === 'true';
+      setOpen(!isOpen);
+    });
+
+    panel.querySelectorAll('[data-mobile-nav-link]').forEach((link) => {
+      link.addEventListener('click', () => setOpen(false));
+    });
+  })();
+</script><main class="mx-auto w-full max-w-4xl flex-1 px-4 pt-8 pb-6 sm:px-6 sm:pt-12"><article class="mx-auto max-w-3xl"><!-- 顶部返回链接 --><div class="mb-6"><a href="/blog" class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span aria-hidden="true">&lt;-</span><span>返回全部笔记</span></a></div><!-- 文章标题与元信息毛玻璃头卡 --><header class="glass-panel rounded-3xl p-6 sm:p-8"><div class="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-xs text-(--text-secondary)"><time datetime="2026-12-02T00:00:00.000Z">发布于 2026-12-02</time><span>约 4 分钟阅读</span></div><h1 class="mt-3 text-2xl font-bold leading-snug tracking-tight text-(--text-primary) sm:text-3xl">C++ LeetCode 复盘：滑动窗口通用模板与边界梳理</h1><p class="mt-3 text-sm leading-relaxed text-(--text-secondary) sm:text-base">总结不定长滑动窗口在 C++ 刷题中的核心不变量、窗口收缩时机，以及字符计数场景的标准模板。</p><div class="mt-5 flex flex-wrap gap-2"><a href="/blog?tag=C%2B%2B" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#C++</a><a href="/blog?tag=LeetCode" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#LeetCode</a><a href="/blog?tag=%E7%AE%97%E6%B3%95" class="rounded-lg border border-(--border-subtle) bg-(--accent-soft) px-2.5 py-1 font-mono text-xs text-(--accent-primary) transition-colors hover:border-(--border-accent)">#算法</a></div></header><!-- Markdown 正文渲染区 --><div id="markdown-article-body" class="prose prose-geek dark:prose-invert mt-8 max-w-none"><p>在刷 LeetCode 字符串与子数组题目时，<strong>滑动窗口（Sliding Window）</strong> 是将暴力 <code>O(n²)</code> 枚举优化到线性 <code>O(n)</code> 的高频利器。刚上手时容易在 <code>left</code> 和 <code>right</code> 的边界上反复 WA，整理一套固定模板后思路会清晰很多。</p>
+<h2 id="1-核心不变量">1. 核心不变量</h2>
+<p>把窗口定义为一个左闭右闭区间 <code>[left, right]</code>（或左闭右开区间，保持全题统一即可）：</p>
+<ol>
+<li><strong>右指针 <code>right</code> 主动扩张</strong>：每轮循环将 <code>s[right]</code> 纳入窗口并更新状态统计。</li>
+<li><strong>检查合法性并收缩 <code>left</code></strong>：一旦当前窗口<strong>不再满足条件</strong>（求最长合法子串）或<strong>已经满足条件</strong>（求最短合法子串），用 <code>while</code> 循环逐步右移 <code>left</code> 维护窗口不变量。</li>
+<li><strong>在正确的位置更新答案</strong>：在确保状态稳定后更新最优解。</li>
+</ol>
+<h2 id="2-c17-通用代码模板">2. C++17 通用代码模板</h2>
+<p>以「无重复字符的最长子串（LeetCode 3）」为例，使用数组代替哈希表可获得更低的常数开销：</p>
+<pre class="astro-code astro-code-themes github-light tokyo-night" style="--shiki-light:#24292e;--shiki-dark:#a9b1d6;--shiki-light-bg:#fff;--shiki-dark-bg:#1a1b26; overflow-x: auto;" tabindex="0" data-language="cpp"><code><span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">#</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">include</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF"> &lt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECE6A">algorithm</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF">&gt;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">#</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">include</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF"> &lt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECE6A">array</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF">&gt;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">#</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">include</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF"> &lt;</span><span style="--shiki-light:#032F62;--shiki-dark:#9ECE6A">string</span><span style="--shiki-light:#032F62;--shiki-dark:#89DDFF">&gt;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">class</span><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5"> Solution</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5"> {</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">public</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">:</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">    int</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7"> lengthOfLongestSubstring</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#D73A49;--shiki-light-font-style:inherit;--shiki-dark:#9D7CD8;--shiki-dark-font-style:italic">const</span><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5"> std</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5">string</span><span style="--shiki-light:#D73A49;--shiki-light-font-style:inherit;--shiki-dark:#9D7CD8;--shiki-dark-font-style:italic">&amp;</span><span style="--shiki-light:#E36209;--shiki-dark:#E0AF68"> s</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">) {</span></span>
+<span class="line"><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5">        std</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5">array</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">&lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">int</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 128</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">&gt; </span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">count</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">{}</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        int</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> left</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        int</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> best</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">        for</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5"> (</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">int</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> right</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 0</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> right</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> &lt;</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> static_cast</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">&lt;int&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">s</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">.</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7">size</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">())</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> ++</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">right</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">) {</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-light-font-style:inherit;--shiki-dark:#9D7CD8;--shiki-dark-font-style:italic">            const</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> char</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> in_char</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> static_cast</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">&lt;unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> char&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">s</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">right</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">])</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">            ++</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">count</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">in_char</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">]</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">            // 当右侧新加入字符导致重复时，持续收缩左边界</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">            while</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5"> (</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">count</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">in_char</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">] </span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">&gt;</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">) {</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-light-font-style:inherit;--shiki-dark:#9D7CD8;--shiki-dark-font-style:italic">                const</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> char</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> out_char</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> static_cast</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7">&lt;unsigned</span><span style="--shiki-light:#D73A49;--shiki-dark:#BB9AF7"> char&gt;</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">s</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">left</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">])</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">                --</span><span style="--shiki-light:#24292E;--shiki-dark:#C0CAF5">count</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">[</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">out_char</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">]</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF">                ++</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">left</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">            }</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#6A737D;--shiki-light-font-style:inherit;--shiki-dark:#51597D;--shiki-dark-font-style:italic">            // 此时 [left, right] 保证无重复字符</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">            best</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> =</span><span style="--shiki-light:#6F42C1;--shiki-dark:#C0CAF5"> std</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">::</span><span style="--shiki-light:#6F42C1;--shiki-dark:#7AA2F7">max</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">(</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E">best</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">,</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> right</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> -</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> left</span><span style="--shiki-light:#D73A49;--shiki-dark:#89DDFF"> +</span><span style="--shiki-light:#005CC5;--shiki-dark:#FF9E64"> 1</span><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">)</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">        }</span></span>
+<span class="line"></span>
+<span class="line"><span style="--shiki-light:#D73A49;--shiki-light-font-style:inherit;--shiki-dark:#BB9AF7;--shiki-dark-font-style:italic">        return</span><span style="--shiki-light:#24292E;--shiki-dark:#F7768E"> best</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">    }</span></span>
+<span class="line"><span style="--shiki-light:#24292E;--shiki-dark:#9ABDF5">}</span><span style="--shiki-light:#24292E;--shiki-dark:#89DDFF">;</span></span></code></pre>
+<blockquote>
+<p>复杂度分析：每个字符最多进入窗口一次、离开窗口一次，因此总时间复杂度为 <code>O(n)</code>，空间复杂度为固定字符集大小 <code>O(1)</code>。</p>
+</blockquote>
+<h2 id="3-常见踩坑清单">3. 常见踩坑清单</h2>
+<ul>
+<li><strong>混用 <code>size_t</code> 与有符号索引</strong>：<code>s.size()</code> 返回无符号类型，做减法前转为 <code>int</code> 或使用 <code>std::ssize(s)</code>（C++20）可避免无符号下溢。</li>
+<li><strong>求「最短」与求「最长」搞反 <code>while</code> 条件</strong>：
+<ul>
+<li>求<strong>最长</strong>合法窗口：<code>while (窗口不合法)</code> 时收缩，循环外更新答案。</li>
+<li>求<strong>最短</strong>合法窗口：<code>while (窗口已合法)</code> 时在循环内先更新答案，再收缩左边界。</li>
+</ul>
+</li>
+<li><strong>忘记更新辅助计数器</strong>：例如「最小覆盖子串」中，只有当某个字符计数从达标变为不达标时，才递减 <code>valid</code> 种类数。</li>
+</ul>
+<h2 id="下一步计划">下一步计划</h2>
+<p>后续继续把「单调队列滑动窗口最大值（LeetCode 239）」和「二分答案 + 滑动窗口检验」补充进这一系列笔记里。</p>
+</div><!-- 底部导航 --><div class="mt-12 flex items-center justify-between border-t border-(--border-subtle) pt-6"><a href="/blog" class="inline-flex items-center gap-1.5 font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)"><span aria-hidden="true">&lt;-</span><span>浏览更多笔记</span></a><a href="#" class="font-mono text-xs text-(--text-secondary) transition-colors hover:text-(--accent-primary)">回到顶部 ↑</a></div></article><script>
+    (function enhanceCodeBlocks() {
+      const container = document.getElementById('markdown-article-body');
+      if (!container) return;
+
+      const copyText = async (text) => {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        // 非 HTTPS 或受限环境下的降级复制方案
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      };
+
+      const blocks = container.querySelectorAll('pre.astro-code');
+      blocks.forEach((pre) => {
+        if (pre.parentElement && pre.parentElement.classList.contains('code-block-wrapper')) {
+          return;
+        }
+
+        const lang = pre.getAttribute('data-language') || 'text';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langLabel = document.createElement('span');
+        langLabel.className = 'code-block-lang';
+        langLabel.textContent = lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'code-copy-btn';
+        copyBtn.setAttribute('aria-label', '复制代码');
+        copyBtn.textContent = '复制代码';
+
+        let timer = null;
+        copyBtn.addEventListener('click', async () => {
+          const codeEl = pre.querySelector('code');
+          const rawCode = codeEl ? codeEl.innerText : pre.innerText;
+          try {
+            await copyText(rawCode);
+            copyBtn.dataset.copied = 'true';
+            copyBtn.textContent = '已复制 ✓';
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => {
+              delete copyBtn.dataset.copied;
+              copyBtn.textContent = '复制代码';
+            }, 2000);
+          } catch {
+            copyBtn.textContent = '复制失败';
+          }
+        });
+
+        header.appendChild(langLabel);
+        header.appendChild(copyBtn);
+
+        if (pre.parentNode) {
+          pre.parentNode.insertBefore(wrapper, pre);
+          wrapper.appendChild(header);
+          wrapper.appendChild(pre);
+        }
+      });
+    })();
+  </script></main><footer class="mt-16 border-t border-(--border-subtle) py-8"><div class="mx-auto flex max-w-4xl flex-col items-center justify-between gap-4 px-4 text-sm text-(--text-secondary) sm:flex-row sm:px-6"><p class="text-center sm:text-left">© 2026 Mikasa · Built with <span class="font-mono text-(--text-primary)">Astro</span> &amp; <span class="font-mono text-(--text-primary)">Tailwind CSS</span></p><div class="flex items-center gap-4"><a href="https://github.com/your-username" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="GitHub 主页"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path></svg><span class="font-mono text-xs">GitHub</span></a><a href="mailto:hello@example.com" class="inline-flex items-center gap-1.5 text-(--text-secondary) transition-colors hover:text-(--accent-primary)" aria-label="发送邮件"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg><span class="font-mono text-xs">Email</span></a></div></div></footer></body></html>

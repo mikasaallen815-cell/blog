@@ -1,0 +1,31 @@
+---
+// 笔记列表页标签筛选栏组件：渲染“全部”及所有统计标签按钮
+export interface TagCount {
+  name: string;
+  count: number;
+}
+
+interface Props {
+  tags: TagCount[];
+  totalCount: number;
+}
+
+const { tags, totalCount } = Astro.props;
+
+const btnClass =
+  'tag-filter-btn cursor-pointer rounded-xl border border-(--border-subtle) bg-(--bg-surface) px-3.5 py-1.5 font-mono text-xs font-medium text-(--text-secondary) transition-colors hover:border-(--border-accent) hover:text-(--text-primary) data-[active=true]:border-(--border-accent) data-[active=true]:bg-(--accent-soft) data-[active=true]:text-(--accent-primary)';
+---
+
+<div class="flex flex-wrap items-center gap-2" role="group" aria-label="按标签筛选笔记">
+  <button type="button" data-tag-btn="all" data-active="true" class={btnClass}>
+    全部 ({totalCount})
+  </button>
+
+  {
+    tags.map((tag) => (
+      <button type="button" data-tag-btn={tag.name} data-active="false" class={btnClass}>
+        #{tag.name} ({tag.count})
+      </button>
+    ))
+  }
+</div>

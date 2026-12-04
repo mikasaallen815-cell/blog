@@ -1,0 +1,269 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+/* 使用 data-theme 属性手动控制 Tailwind dark: 变体 */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* 注册字体栈：兼顾中英混排清晰度与等宽极客终端质感 */
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* =========================================================
+   语义化主题色彩变量（浅色模式 & 默认深色模式）
+   ========================================================= */
+:root {
+  --bg-canvas: #F7F8FC;
+  --bg-surface: rgba(255, 255, 255, 0.74);
+  --bg-surface-hover: rgba(255, 255, 255, 0.92);
+  --bg-elevated: rgba(241, 245, 249, 0.85);
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-accent: rgba(99, 102, 241, 0.32);
+  --text-primary: #111827;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-primary: #4F46E5;
+  --accent-secondary: #7C3AED;
+  --accent-soft: rgba(79, 70, 229, 0.09);
+  --glow-indigo: rgba(99, 102, 241, 0.08);
+  --glow-violet: rgba(139, 92, 246, 0.07);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #090B11;
+  --bg-surface: rgba(19, 23, 36, 0.62);
+  --bg-surface-hover: rgba(26, 32, 50, 0.78);
+  --bg-elevated: rgba(15, 19, 31, 0.82);
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-accent: rgba(129, 140, 248, 0.35);
+  --text-primary: #E6EDF7;
+  --text-secondary: #94A3B8;
+  --text-muted: #64748B;
+  --accent-primary: #818CF8;
+  --accent-secondary: #A78BFA;
+  --accent-soft: rgba(129, 140, 248, 0.12);
+  --glow-indigo: rgba(99, 102, 241, 0.13);
+  --glow-violet: rgba(139, 92, 246, 0.10);
+}
+
+/* =========================================================
+   基础排版与防横向溢出约束
+   ========================================================= */
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+   毛玻璃质感工具类（Glassmorphism）
+   ========================================================= */
+.glass-panel {
+  background-color: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+}
+
+.glass-card {
+  background-color: var(--bg-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.glass-card:hover {
+  background-color: var(--bg-surface-hover);
+  border-color: var(--border-accent);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px -14px rgba(79, 70, 229, 0.22);
+}
+
+/* 柔和的紫蓝微渐变强调文字 */
+.accent-gradient-text {
+  background-image: linear-gradient(120deg, var(--accent-primary), var(--accent-secondary));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* =========================================================
+   Shiki 双主题代码高亮适配
+   ========================================================= */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+  font-family: var(--font-mono);
+}
+
+.astro-code {
+  background-color: var(--shiki-light-bg) !important;
+  overflow-x: auto;
+  max-width: 100%;
+  margin: 0 !important;
+  padding: 1rem 1.25rem !important;
+  font-size: 0.875rem;
+  line-height: 1.65;
+  border-radius: 0 !important;
+  border: 0 !important;
+}
+
+[data-theme="dark"] .astro-code,
+[data-theme="dark"] .astro-code span {
+  color: var(--shiki-dark);
+}
+
+[data-theme="dark"] .astro-code {
+  background-color: var(--shiki-dark-bg) !important;
+}
+
+/* =========================================================
+   代码块顶部语言条与一键复制按钮容器
+   ========================================================= */
+.code-block-wrapper {
+  margin: 1.5rem 0;
+  border-radius: 0.875rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  max-width: 100%;
+}
+
+.code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background-color: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.code-block-lang {
+  text-transform: lowercase;
+  letter-spacing: 0.03em;
+  user-select: none;
+}
+
+.code-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.6rem;
+  border-radius: 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.code-copy-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-accent);
+  background-color: var(--accent-soft);
+}
+
+.code-copy-btn[data-copied="true"] {
+  color: #34D399;
+  border-color: rgba(52, 211, 153, 0.4);
+  background-color: rgba(52, 211, 153, 0.1);
+}
+
+/* =========================================================
+   Markdown Prose 排版精调（兼顾深/浅色可读性）
+   ========================================================= */
+.prose-geek {
+  --tw-prose-body: var(--text-primary);
+  --tw-prose-headings: var(--text-primary);
+  --tw-prose-links: var(--accent-primary);
+  --tw-prose-bold: var(--text-primary);
+  --tw-prose-counters: var(--text-secondary);
+  --tw-prose-bullets: var(--accent-primary);
+  --tw-prose-hr: var(--border-subtle);
+  --tw-prose-quotes: var(--text-secondary);
+  --tw-prose-quote-borders: var(--accent-primary);
+  --tw-prose-captions: var(--text-secondary);
+  --tw-prose-code: var(--accent-primary);
+  --tw-prose-th-borders: var(--border-subtle);
+  --tw-prose-td-borders: var(--border-subtle);
+  line-height: 1.8;
+}
+
+.prose-geek :where(h2, h3, h4) {
+  scroll-margin-top: 5.5rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.prose-geek :where(a) {
+  text-decoration-color: var(--border-accent);
+  text-underline-offset: 4px;
+}
+
+.prose-geek :where(a:hover) {
+  color: var(--accent-secondary);
+}
+
+.prose-geek :where(:not(pre) > code) {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  padding: 0.18em 0.42em;
+  border-radius: 0.375rem;
+  background-color: var(--accent-soft);
+  border: 1px solid var(--border-subtle);
+  font-weight: 500;
+}
+
+.prose-geek :where(:not(pre) > code)::before,
+.prose-geek :where(:not(pre) > code)::after {
+  content: none;
+}
+
+.prose-geek :where(blockquote) {
+  background-color: var(--bg-surface);
+  border-left-width: 3px;
+  border-radius: 0 0.65rem 0.65rem 0;
+  padding: 0.65rem 1rem;
+  font-style: normal;
+}
+
+.prose-geek :where(table) {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
