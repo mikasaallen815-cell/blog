@@ -12,6 +12,10 @@ const allPosts = await getCollection('blog', ({ data }) => !data.draft);
 const latestPosts = allPosts
   .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf())
   .slice(0, 2);
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const experimentCover = `${base}/experiments/campus-heartbeat/assets/bg/playground.jpg`;
+const experimentUrl = `${base}/experiments/campus-heartbeat/`;
 ---
 
 <BaseLayout>
@@ -64,5 +68,76 @@ const latestPosts = allPosts
     <div class="grid gap-5 sm:grid-cols-2">
       {PROJECTS.map((project) => <ProjectCard project={project} />)}
     </div>
+  </section>
+
+  <!-- 4. 实验项目区 -->
+  <section id="experiments" aria-labelledby="experiments-heading" class="mt-14 scroll-mt-24 sm:mt-16">
+    <div class="mb-6">
+      <p class="font-mono text-xs tracking-wider text-(--accent-primary) uppercase">
+        Experiments
+      </p>
+      <h2
+        id="experiments-heading"
+        class="mt-1 text-xl font-bold tracking-tight text-(--text-primary) sm:text-2xl"
+      >
+        实验项目
+      </h2>
+    </div>
+
+    <a
+      href={experimentUrl}
+      class="glass-card group block overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-primary)"
+    >
+      <div class="grid items-stretch md:grid-cols-12">
+        <div class="relative h-52 overflow-hidden border-b border-(--border-subtle) md:col-span-5 md:h-auto md:min-h-[220px] md:border-r md:border-b-0">
+          <img
+            src={experimentCover}
+            alt="盛夏未完：江城大学恋曲 校园黄昏操场封面"
+            loading="lazy"
+            class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          />
+          <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-transparent" />
+          <span class="absolute bottom-3 left-3 rounded-full border border-white/25 bg-slate-950/75 px-2.5 py-0.5 font-mono text-xs text-white backdrop-blur-md">
+            全屏交互体验
+          </span>
+        </div>
+
+        <div class="flex flex-col justify-between p-5 sm:p-6 md:col-span-7">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-lg font-semibold tracking-tight text-(--text-primary) transition-colors group-hover:text-(--accent-primary) sm:text-xl">
+                盛夏未完：江城大学恋曲
+              </h3>
+              <span class="shrink-0 rounded-full border border-(--border-subtle) bg-(--bg-elevated) px-2.5 py-0.5 font-mono text-xs text-(--text-secondary)">
+                实验原型 · 可玩
+              </span>
+            </div>
+
+            <p class="mt-3 text-sm leading-relaxed text-(--text-secondary)">
+              中国现代大学校园多分支视觉小说（4 位女主 · 双修罗场 · 5 种结局 · Web Audio 原生配乐）
+            </p>
+          </div>
+
+          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-(--border-subtle) pt-4">
+            <ul class="flex flex-wrap gap-1.5" aria-label="实验项目标签">
+              <li class="rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2 py-0.5 font-mono text-xs text-(--text-secondary)">
+                实验项目
+              </li>
+              <li class="rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2 py-0.5 font-mono text-xs text-(--text-secondary)">
+                Galgame
+              </li>
+              <li class="rounded-md border border-(--border-subtle) bg-(--bg-elevated) px-2 py-0.5 font-mono text-xs text-(--text-secondary)">
+                React + Vite
+              </li>
+            </ul>
+
+            <span class="inline-flex items-center gap-1 font-mono text-xs font-medium text-(--accent-primary) transition-transform group-hover:translate-x-0.5">
+              <span>点击进入全屏游玩</span>
+              <span aria-hidden="true">-&gt;</span>
+            </span>
+          </div>
+        </div>
+      </div>
+    </a>
   </section>
 </BaseLayout>
