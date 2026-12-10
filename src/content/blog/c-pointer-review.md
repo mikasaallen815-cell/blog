@@ -100,3 +100,63 @@ gcc -Wall -Wextra -g -fsanitize=address list_demo.c -o list_demo && ./list_demo
 - [ ] **凡是写 `->` 前先停半秒**：`p->member` 已经解引用过了，不要画蛇添足在前面再加 `*`；普通结构体变量用 `.`，结构体指针才用 `->`。
 - [ ] **改链表结构前默念“先备份 / 先牵旧手”**：插节点时先连新节点的 `next` 再改 `head`；`free` 节点前先存下 `next_node` 再释放当前节点，最后顺手把失效指针置为 `NULL`。
 - [ ] **把 `gcc -Wall -Wextra -g -fsanitize=address` 当成默认肌肉记忆**：写完任何带 `malloc`/`free` 或多级指针的代码，都必须跑一遍 ASan 零红字才算真正 AC。
+
+
+---
+
+## 续篇：单链表 find_node、delete_node 与悬空指针排雷（2026-12-10 更新）
+
+### 1. 三个底层直觉速记
+* **`Node **` vs `*head_ref`**：形参里的 `**` 是**类型标签**（指向外部 `head` 抽屉的二级门牌号）；函数体里的 `*head_ref` 是**解引用动作**（推开 1 扇门拿到 `main` 里的 `head` 本尊）。
+* **`Node *new_node = malloc(sizeof(Node))`**：从右往左看——量尺寸 → 在堆（Heap）租毛坯房拿首地址 → 在栈（Stack）建指针纸条并贴上 `Node *` 类型说明书。
+* **`curr = curr->next` 与 `return curr`**：指针只是存门牌号的便利贴，`curr` 与 `curr->next` 同为 `Node *`；`return curr` 是把堆中节点的有效地址复印递回，函数结束只销毁栈上的临时 `curr`，堆节点依然存活。
+
+### 2. 本次踩坑与排雷记录
+* **调用 `find_node` 无输出**：`main` 未用一级指针接收返回的堆地址，也未判空打印，地址直接被丢弃。
+* **删头节点段错误隐患**：首个节点即命中时，`while` 一次都不执行，`prev` 仍为 `NULL`，直接 `prev->next` 会触发 `Segmentation fault`；必须特判 `if (prev == NULL)` 去改 `*head_ref`。
+* **ASan 捕获 `heap-use-after-free`（悬空指针）**：`main` 中先用 `res1 = find_node(head, 20)` 存下地址，接着调用 `delete_node(&head, 20)` 释放该节点，之后又读取 `res1->data`。**`free()` 只退租堆内存，不会自动把外部旧指针清空成 `NULL`**，因此必须“先用完打印、再 `delete_node`”。
+
+### 3. 查找与删除核心骨架
+
+```c
+// 查找：只需一级指针，命中返回堆地址，走穿返回 NULL
+Node *find_node(Node *head, int target) {
+    Node *curr = head;
+    while (curr != NULL) {
+        if (curr->data == target) {
+            return curr;
+        }
+        curr = curr->next;
+    }
+    return NULL;
+}
+
+// 删除：可能修改外部 head，必须传二级指针
+void delete_node(Node **head_ref, int target) {
+    Node *curr = *head_ref;
+    Node *prev = NULL;
+
+    // 判空放左边（利用 && 短路求值防对 NULL 解引用）
+    while (curr != NULL && curr->data != target) {
+        prev = curr;
+        curr = curr->next;
+    }
+
+    if (curr == NULL) {
+        return; // 没找到或空链表
+    }
+
+    // 先接线，再拆房
+    if (prev == NULL) {
+        *head_ref = curr->next;
+    } else {
+        prev->next = curr->next;
+    }
+    free(curr);
+}
+```
+
+### 4. 避坑 Checklist
+1. **短路判空铁律**：`while` 条件里 `curr != NULL` 永远写在 `curr->data != target` 左边；解引用任何外部返回的指针前必先判空。
+2. **改指针先于 `free`**：必须先接稳前后指针（或 `*head_ref`）再 `free(curr)`，且绝不再触碰已释放节点的旧指针。
+3. **编译自检铁律**：始终在 WSL 里用 `gcc -Wall -Wextra -g -fsanitize=address list_demo.c -o list_demo && ./list_demo` 验收。
